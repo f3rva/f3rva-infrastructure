@@ -22,7 +22,7 @@ export class F3RVAStackSecurity extends cdk.Stack {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     // create iam provider for github actions to be able to access roles
     const oidcProviderName = `${appName}-${envName}-oidcProvider`;
-    const oidcProvider = new iam.OpenIdConnectProvider(this, oidcProviderName, {
+    const oidcProvider = new iam.OidcProviderNative(this, oidcProviderName, {
       url: `https://${GITHUB_DOMAIN}`,
       clientIds: [CLIENT_ID],
     });
@@ -92,7 +92,7 @@ export class F3RVAStackSecurity extends cdk.Stack {
     ///////////////////////////////////////////////////////////////////////////
     // output
     new cdk.CfnOutput(this, 'oidcProviderArn', {
-      value: oidcProvider.openIdConnectProviderArn,
+      value: oidcProvider.oidcProviderArn,
       exportName: `${appName}-${envName}-oidcProviderArn`
     });
 
