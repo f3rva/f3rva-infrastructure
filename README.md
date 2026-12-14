@@ -44,7 +44,9 @@ The REST API (`f3rva-api`) strictly follows 12-factor architecture and loads sec
 | Parameter Name (SSM Path) | Type | Purpose | Example Value (`dev`) | Example Value (`prod`) |
 | :--- | :--- | :--- | :--- | :--- |
 | **`/f3rva/{env}/database_url`** | `SecureString` | Full MySQL connection string with PyMySQL driver | `mysql+pymysql://app_user:pass@f3rva-dev.xyz.us-east-1.rds.amazonaws.com:3306/f3rva_bd?charset=utf8mb4` | `mysql+pymysql://app_user:pass@f3rva-prod.xyz.us-east-1.rds.amazonaws.com:3306/f3rva_bd?charset=utf8mb4` |
-| **`/f3rva/{env}/jwt_secret_key`** | `SecureString` | 32+ character cryptographic secret for signing 24h JWT tokens | `dev-secret-key-32-chars-long-abc12345` | `prod-super-secure-random-jwt-key-987654` |
+| **`/f3rva/{env}/jwt_secret_key`** | `SecureString` | 32+ character cryptographic secret for signing JWT sessions & HMAC-hashing Slack DM login codes | `dev-secret-key-32-chars-long-abc12345` | `prod-super-secure-random-jwt-key-987654` |
+| **`/f3rva/{env}/slack_bot_token`** | `SecureString` | Slack Bot Token (`xoxb-...`) with `users:read.email` and `chat:write` for DM login codes & channel posts | `xoxb-dev...` | `xoxb-prod...` |
+| **`/f3rva/{env}/slack_allowed_team_id`** | `String` | Allowed Slack Workspace Team ID for member sign-in | `T_DEV_123` | `T_PROD_456` |
 | **`/f3rva/{env}/admin_username`** | `String` | Username for admin authentication endpoint (`POST /v2/admin/login`) | `admin` | `admin` (or custom) |
 | **`/f3rva/{env}/admin_password`** | `SecureString` | Password for admin authentication endpoint (`POST /v2/admin/login`) | `dev-admin-password-123!` | `prod-admin-strong-password-456#` |
 | **`/f3rva/{env}/admin_email`** | `String` | Admin email address for AWS SES alias request & approval notifications | `admin@dev.f3rva.org` | `admin@f3rva.org` |
