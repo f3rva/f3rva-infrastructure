@@ -29,26 +29,25 @@ export class F3RVAStackSecurity extends cdk.Stack {
     cdk.Tags.of(oidcProvider).add('Name', `${appName}-${envName}-${oidcProviderName}`);
 
     // create the principal with the required conditions
-    // these are the repositories that are allowed to assume the role
-    // the format is: repo:{owner}/{repo}:{ref}
+    // these are the repositories that are allowed to assume the role, scoped strictly
+    // to the corresponding GitHub deployment environment ('development' or 'production').
     // multiple entries are added for each repository since GH changed the way it identifies the 
     // repository in the OIDC token. The first entry is the old format, the second is the new.
-    const allowedRepositories = [
-      'repo:f3rva/f3rva-slack-app:*',
-      'repo:f3rva@98359154/f3rva-slack-app@1246584821:*',
-      'repo:f3rva/f3rva-website:*',
-      'repo:f3rva@98359154/f3rva-website@1045866134:*',
-      'repo:f3rva/f3rva-api:*',
-      'repo:f3rva@98359154/f3rva-api@1326968744:*',
+    const githubEnvironment = envName === 'prod' ? 'production' : 'development';
+    const allowedEnvironments = [
+      `repo:f3rva/f3rva-slack-app:environment:${githubEnvironment}`,
+      `repo:f3rva@98359154/f3rva-slack-app@1246584821:environment:${githubEnvironment}`,
+      `repo:f3rva/f3rva-website:environment:${githubEnvironment}`,
+      `repo:f3rva@98359154/f3rva-website@1045866134:environment:${githubEnvironment}`,
+      `repo:f3rva/f3rva-api:environment:${githubEnvironment}`,
+      `repo:f3rva@98359154/f3rva-api@1326968744:environment:${githubEnvironment}`,
     ];
     
     // create the conditions for the principal
     const conditions: iam.Conditions = {
       StringEquals: {
         [`${GITHUB_DOMAIN}:aud`]: CLIENT_ID,
-      },
-      StringLike: {
-        [`${GITHUB_DOMAIN}:sub`]: allowedRepositories,
+        [`${GITHUB_DOMAIN}:sub`]: allowedEnvironments,
       },
     };
     const oidcPrincipal = new iam.OpenIdConnectPrincipal(oidcProvider).withConditions(conditions);
@@ -61,25 +60,29 @@ export class F3RVAStackSecurity extends cdk.Stack {
     });
     cdk.Tags.of(ghActionsRole).add('Name', `${appName}-${envName}-${ghActionsRoleName}`);
 
-    // allow CDK bootstrap check and SSM Parameter Store read
+    // AWS CDK's built-in default bootstrap qualifier (created by `cdk bootstrap`)
+    const cdkBootstrapQualifier = cdk.DefaultStackSynthesizer.DEFAULT_QUALIFIER;
+
+    // allow CDK bootstrap version check only (scoped to this account & region)
     const ssmReadPolicy = new iam.PolicyStatement({
       sid: 'AllowGHActionSSMRead',
       effect: iam.Effect.ALLOW,
-      actions: ['ssm:GetParameter', 'ssm:GetParameters'],
+      actions: ['ssm:GetParameter'],
       resources: [
-        'arn:aws:ssm:*:*:parameter/cdk-bootstrap/*',
-        `arn:aws:ssm:*:*:parameter/${appName}/*`
+        `arn:aws:ssm:${this.region}:${this.account}:parameter/cdk-bootstrap/${cdkBootstrapQualifier}/version`,
       ]
     });
     ghActionsRole.addToPrincipalPolicy(ssmReadPolicy);
 
-    // allow assuming standard CDK bootstrap roles for file publishing and deployments
+    // allow assuming specific CDK bootstrap roles for file publishing and deployments in this account/region
     const assumeCdkRolesPolicy = new iam.PolicyStatement({
       sid: 'AllowGHActionAssumeCDKRoles',
       effect: iam.Effect.ALLOW,
       actions: ['sts:AssumeRole'],
       resources: [
-        'arn:aws:iam::*:role/cdk-hnb659fds-*'
+        `arn:aws:iam::${this.account}:role/cdk-${cdkBootstrapQualifier}-deploy-role-${this.account}-${this.region}`,
+        `arn:aws:iam::${this.account}:role/cdk-${cdkBootstrapQualifier}-file-publishing-role-${this.account}-${this.region}`,
+        `arn:aws:iam::${this.account}:role/cdk-${cdkBootstrapQualifier}-lookup-role-${this.account}-${this.region}`,
       ]
     });
     ghActionsRole.addToPrincipalPolicy(assumeCdkRolesPolicy);
